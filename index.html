@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Voting Machine Simulator | CS 105</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --panel-bg: rgba(13, 20, 36, 0.8);
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --wire-off: #1e293b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(ellipse at 10% 10%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(ellipse at 90% 90%, rgba(16, 185, 129, 0.12), transparent 45%),
+        radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 22px;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; direction: ltr; display: inline-block; }
+
+    .app-shell { max-width: 1360px; margin: 0 auto; }
+
+    .navbar {
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 16px 26px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    .logo-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(16, 185, 129, 0.25));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: grid; place-items: center; font-size: 1.4rem;
+    }
+
+    .logo-text h1 {
+      font-size: 1.4rem; font-weight: 900;
+      background: linear-gradient(90deg, #f8fafc, #38bdf8, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .badge-pill {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc; padding: 2px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; margin-right: 6px;
+    }
+
+    .equation-frame {
+      background: #020617;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      border-radius: 12px;
+      padding: 6px 16px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.18), inset 0 0 10px rgba(56, 189, 248, 0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .equation-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .equation-formula {
+      color: #7dd3fc;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn {
+      font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 0.86rem;
+      padding: 9px 16px; border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.85); color: var(--text-main);
+      cursor: pointer; transition: all 0.22s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .btn:hover { border-color: var(--cyan); transform: translateY(-2px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.25));
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-primary.running {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(244, 63, 94, 0.3));
+      border-color: var(--amber); color: #fde68a;
+    }
+
+    .btn-random {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(56, 189, 248, 0.22));
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+    }
+
+    .btn-random:hover {
+      border-color: #c084fc;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.3);
+    }
+
+    .btn-reset {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+    }
+
+    .btn-reset:hover {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--rose); color: #fecdd3;
+    }
+
+    .dashboard {
+      display: grid; grid-template-columns: 370px 1fr;
+      gap: 24px; margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) { .dashboard { grid-template-columns: 1fr; } }
+
+    .glass-card {
+      background: var(--panel-bg); backdrop-filter: blur(20px);
+      border: 1px solid var(--panel-border); border-radius: 20px;
+      padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .glass-card.dice-flash {
+      box-shadow: 0 0 35px rgba(168, 85, 247, 0.35), 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      margin-bottom: 18px; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .card-header h2 { font-size: 1.06rem; font-weight: 800; }
+
+    .digital-readout {
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan); padding: 4px 12px; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 800;
+    }
+
+    .voters-stack { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+
+    .voter-unit {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(9, 13, 24, 0.95));
+      border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 16px;
+      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
+      transition: all 0.25s ease; cursor: pointer; user-select: none;
+    }
+
+    .voter-unit.active {
+      border-color: var(--emerald);
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.32), rgba(9, 13, 24, 0.95));
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.18);
+    }
+
+    .voter-meta { display: flex; align-items: center; gap: 14px; }
+
+    .pin-chip {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid; place-items: center; font-size: 1.15rem; font-weight: 800; color: var(--cyan);
+    }
+
+    .voter-unit.active .pin-chip {
+      border-color: var(--emerald); color: var(--emerald-bright);
+    }
+
+    .voter-title { font-weight: 800; font-size: 1rem; }
+    .voter-sub { font-size: 0.8rem; color: var(--text-dim); }
+    .voter-unit.active .voter-sub { color: #6ee7b7; }
+
+    .rocker {
+      width: 68px; height: 36px; background: #020617;
+      border: 2px solid #334155; border-radius: 999px;
+      position: relative; transition: all 0.25s ease;
+    }
+
+    .rocker-knob {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(145deg, #64748b, #334155);
+      position: absolute; top: 3px; left: 4px;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .voter-unit.active .rocker { border-color: var(--emerald); background: rgba(16, 185, 129, 0.15); }
+    .voter-unit.active .rocker-knob {
+      left: 34px; background: linear-gradient(145deg, #34d399, #059669);
+      box-shadow: 0 0 14px var(--emerald);
+    }
+
+    .terms-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin-bottom: 16px;
+    }
+
+    .term-box {
+      background: #020617; border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px; padding: 8px; text-align: center; font-size: 0.82rem;
+    }
+
+    .term-box.on {
+      border-color: var(--emerald); background: rgba(16, 185, 129, 0.12); color: #6ee7b7;
+    }
+
+    .decision-core {
+      border-radius: 18px; padding: 18px; text-align: center;
+      background: radial-gradient(circle at top, rgba(244, 63, 94, 0.16), rgba(9, 13, 24, 0.95));
+      border: 1px solid rgba(244, 63, 94, 0.4); transition: all 0.35s ease;
+    }
+
+    .decision-core.majority {
+      background: radial-gradient(circle at top, rgba(16, 185, 129, 0.24), rgba(9, 13, 24, 0.95));
+      border-color: var(--emerald); box-shadow: 0 0 35px rgba(16, 185, 129, 0.22);
+    }
+
+    .beacon {
+      width: 32px; height: 32px; border-radius: 50%; margin: 0 auto 8px;
+      background: radial-gradient(circle at 35% 35%, #fda4af, #e11d48);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.75);
+    }
+
+    .decision-core.majority .beacon {
+      background: radial-gradient(circle at 35% 35%, #a7f3d0, #10b981);
+      box-shadow: 0 0 28px #10b981;
+    }
+
+    .decision-label { font-size: 1.15rem; font-weight: 900; }
+    .decision-stats { font-size: 0.86rem; color: var(--text-dim); margin-top: 4px; }
+    .random-banner {
+      margin-top: 10px; font-size: 0.8rem; color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 8px; padding: 5px 10px; display: none;
+    }
+    .random-banner.show { display: block; }
+
+    .view-tabs {
+      display: flex; background: #020617; padding: 4px;
+      border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.18); gap: 4px;
+    }
+
+    .v-tab {
+      font-family: 'Cairo', sans-serif; font-weight: 700; font-size: 0.84rem;
+      padding: 6px 14px; border-radius: 9px; border: none;
+      background: transparent; color: var(--text-dim); cursor: pointer;
+    }
+
+    .v-tab.active { background: rgba(56, 189, 248, 0.2); color: #f8fafc; }
+
+    .canvas-stage {
+      background: #020617; border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 16px; padding: 16px; overflow-x: auto;
+    }
+
+    svg { width: 100%; min-width: 660px; height: auto; display: block; }
+
+    .wire-base { fill: none; stroke: var(--wire-off); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .wire-flow { fill: none; stroke: transparent; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .wire-flow.live {
+      stroke: var(--emerald-bright); stroke-dasharray: 10 6;
+      animation: flowPulse 0.75s linear infinite;
+      filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.85));
+    }
+
+    @keyframes flowPulse { to { stroke-dashoffset: -32; } }
+
+    .gate-shape { fill: #0b1221; stroke: #38bdf8; stroke-width: 2.4; transition: all 0.25s ease; }
+    .gate-shape.live { fill: rgba(16, 185, 129, 0.18); stroke: var(--emerald-bright); }
+
+    .svg-txt { fill: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; text-anchor: middle; }
+    .svg-sub { fill: #94a3b8; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-anchor: middle; }
+
+    .hidden { display: none !important; }
+
+    .breadboard-box {
+      background: #e2e8f0; color: #0f172a; border-radius: 16px;
+      padding: 20px; border: 4px solid #94a3b8;
+    }
+
+    .rail {
+      display: flex; justify-content: space-between; padding: 6px 14px;
+      border-radius: 8px; font-weight: 800; font-size: 0.82rem; margin-bottom: 12px;
+    }
+
+    .rail-vcc { background: rgba(239, 68, 68, 0.15); border: 1px dashed #dc2626; color: #b91c1c; }
+    .rail-gnd { background: rgba(37, 99, 235, 0.15); border: 1px dashed #2563eb; color: #1d4ed8; margin-top: 12px; margin-bottom: 0; }
+
+    .chips-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+
+    .dip-chip {
+      background: #1e293b; color: #f8fafc; border-radius: 10px;
+      padding: 14px; border: 2px solid #0f172a;
+    }
+
+    .dip-title { color: #38bdf8; font-weight: 800; margin-bottom: 8px; font-size: 0.95rem; }
+    .dip-pins { font-size: 0.82rem; line-height: 1.7; color: #cbd5e1; }
+
+    .hw-note {
+      margin-top: 12px; background: #fffbeb; border: 1px solid #f59e0b;
+      color: #78350f; border-radius: 10px; padding: 10px 14px; font-size: 0.84rem; font-weight: 600;
+    }
+
+    table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.94rem; }
+    th { background: rgba(2, 6, 23, 0.85); color: var(--cyan); padding: 12px 10px; font-weight: 800; }
+    td { padding: 11px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+    tbody tr.active-row { background: rgba(56, 189, 248, 0.18); box-shadow: inset 3px 0 0 var(--cyan); }
+
+    .tag { padding: 3px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; }
+    .tag-yes { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .tag-no { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+
+    body.light-report { background: #ffffff; color: #0f172a; }
+    body.light-report .navbar,
+    body.light-report .glass-card,
+    body.light-report .voter-unit,
+    body.light-report .decision-core,
+    body.light-report .term-box,
+    body.light-report .equation-frame {
+      background: #ffffff; color: #0f172a; border-color: #cbd5e1; box-shadow: none;
+    }
+    body.light-report .canvas-stage { background: #f8fafc; border-color: #94a3b8; }
+    body.light-report .gate-shape { fill: #ffffff; stroke: #0284c7; }
+    body.light-report .svg-txt { fill: #0f172a; }
+    body.light-report th { background: #e2e8f0; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="navbar">
+      <div class="logo-area">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+          <h1>آلة التصويت الرقمية <span class="badge-pill">CS 105 • Logic Design</span></h1>
+        </div>
+        <div class="equation-frame">
+          <span class="equation-label">المعادلة:</span>
+          <span class="equation-formula mono">Y = AB + BC + AC</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnAuto" onclick="toggleAuto()">▶ اختبار تلقائي (8 حالات)</button>
+        <button class="btn btn-random" onclick="randomVote()">🎲 تصويت عشوائي</button>
+        <button class="btn" id="btnSound" onclick="toggleSound()">🔊 الصوت: يعمل</button>
+        <button class="btn" id="btnTheme" onclick="toggleTheme()">🖨️ وضع التقرير (فاتح)</button>
+        <button class="btn btn-reset" onclick="resetAll()">🧹 تصفير الأصوات (000)</button>
+      </div>
+    </header>
+
+    <div class="dashboard">
+      <section class="glass-card" id="controlCard">
+        <div class="card-header">
+          <h2>🎛️ لوحة تحكم الناخبين</h2>
+          <span class="digital-readout mono" id="binDisplay">ABC = 000</span>
+        </div>
+
+        <div class="voters-stack">
+          <div class="voter-unit" id="unitA" onclick="toggleVoter('A')">
+            <div class="voter-meta">
+              <div class="pin-chip mono">A</div>
+              <div>
+                <div class="voter-title">الناخب الأول</div>
+                <div class="voter-sub" id="subA">الحالة: 0 (غير موافق)</div>
+              </div>
+            </div>
+            <div class="rocker"><div class="rocker-knob"></div></div>
+          </div>
+
+          <div class="voter-unit" id="unitB" onclick="toggleVoter('B')">
+            <div class="voter-meta">
+              <div class="pin-chip mono">B</div>
+              <div>
+                <div class="voter-title">الناخب الثاني</div>
+                <div class="voter-sub" id="subB">الحالة: 0 (غير موافق)</div>
+              </div>
+            </div>
+            <div class="rocker"><div class="rocker-knob"></div></div>
+          </div>
+
+          <div class="voter-unit" id="unitC" onclick="toggleVoter('C')">
+            <div class="voter-meta">
+              <div class="pin-chip mono">C</div>
+              <div>
+                <div class="voter-title">الناخب الثالث</div>
+                <div class="voter-sub" id="subC">الحالة: 0 (غير موافق)</div>
+              </div>
+            </div>
+            <div class="rocker"><div class="rocker-knob"></div></div>
+          </div>
+        </div>
+
+        <div class="terms-bar">
+          <div class="term-box mono" id="termAB">AB = 0</div>
+          <div class="term-box mono" id="termBC">BC = 0</div>
+          <div class="term-box mono" id="termAC">AC = 0</div>
+        </div>
+
+        <div class="decision-core" id="decisionCore">
+          <div class="beacon"></div>
+          <div class="decision-label" id="decTitle">لا توجد أغلبية (Y = 0)</div>
+          <div class="decision-stats" id="decStats">الأصوات الموافقة: 0 من أصل 3</div>
+          <div class="random-banner" id="randomBanner">🎲 تم اختيار حالة عشوائية</div>
+        </div>
+      </section>
+
+      <section class="glass-card">
+        <div class="card-header">
+          <h2>🔌 المخطط الهندسي والتوصيل العملي</h2>
+          <div class="view-tabs">
+            <button class="v-tab active" id="tabSchem" onclick="setView('schem')">مخطط البوابات الحي</button>
+            <button class="v-tab" id="tabBoard" onclick="setView('board')">توصيل البوردة (ICs)</button>
+          </div>
+        </div>
+
+        <div id="viewSchem" class="canvas-stage">
+          <svg viewBox="0 0 720 330">
+            <circle cx="32" cy="55" r="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="32" y="60" class="svg-txt">A</text>
+
+            <circle cx="32" cy="165" r="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="32" y="170" class="svg-txt">B</text>
+
+            <circle cx="32" cy="275" r="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+            <text x="32" y="280" class="svg-txt">C</text>
+
+            <path class="wire-base" d="M 46 55 L 125 55 L 125 220" />
+            <path class="wire-base" d="M 46 165 L 155 165" />
+            <path class="wire-base" d="M 46 275 L 185 275 L 185 180" />
+
+            <path class="wire-base" d="M 125 55 L 240 55" />
+            <path class="wire-base" d="M 155 165 L 155 85 L 240 85" />
+            <path class="wire-base" d="M 155 165 L 155 150 L 240 150" />
+            <path class="wire-base" d="M 185 180 L 240 180" />
+            <path class="wire-base" d="M 125 220 L 240 220" />
+            <path class="wire-base" d="M 185 250 L 240 250" />
+
+            <path class="wire-base" d="M 305 70 L 395 70 L 395 145 L 450 145" />
+            <path class="wire-base" d="M 305 165 L 453 165" />
+            <path class="wire-base" d="M 305 235 L 395 235 L 395 185 L 450 185" />
+            <path class="wire-base" d="M 530 165 L 620 165" />
+
+            <path id="fA_bus" class="wire-flow" d="M 46 55 L 125 55 L 125 220" />
+            <path id="fB_bus" class="wire-flow" d="M 46 165 L 155 165" />
+            <path id="fC_bus" class="wire-flow" d="M 46 275 L 185 275 L 185 180" />
+
+            <path id="fA1" class="wire-flow" d="M 125 55 L 240 55" />
+            <path id="fB1" class="wire-flow" d="M 155 165 L 155 85 L 240 85" />
+            <path id="fB2" class="wire-flow" d="M 155 165 L 155 150 L 240 150" />
+            <path id="fC2" class="wire-flow" d="M 185 180 L 240 180" />
+            <path id="fA3" class="wire-flow" d="M 125 220 L 240 220" />
+            <path id="fC3" class="wire-flow" d="M 185 250 L 240 250" />
+
+            <path id="fAB" class="wire-flow" d="M 305 70 L 395 70 L 395 145 L 450 145" />
+            <path id="fBC" class="wire-flow" d="M 305 165 L 453 165" />
+            <path id="fAC" class="wire-flow" d="M 305 235 L 395 235 L 395 185 L 450 185" />
+            <path id="fY" class="wire-flow" d="M 530 165 L 620 165" />
+
+            <circle cx="125" cy="55" r="4" fill="#38bdf8" />
+            <circle cx="155" cy="165" r="4" fill="#38bdf8" />
+            <circle cx="185" cy="250" r="4" fill="#38bdf8" />
+
+            <path id="gate1" class="gate-shape" d="M 240 40 L 275 40 A 30 30 0 0 1 275 100 L 240 100 Z" />
+            <text x="270" y="68" class="svg-txt">AND 1</text>
+            <text x="270" y="83" class="svg-sub">A · B</text>
+
+            <path id="gate2" class="gate-shape" d="M 240 135 L 275 135 A 30 30 0 0 1 275 195 L 240 195 Z" />
+            <text x="270" y="163" class="svg-txt">AND 2</text>
+            <text x="270" y="178" class="svg-sub">B · C</text>
+
+            <path id="gate3" class="gate-shape" d="M 240 205 L 275 205 A 30 30 0 0 1 275 265 L 240 265 Z" />
+            <text x="270" y="233" class="svg-txt">AND 3</text>
+            <text x="270" y="248" class="svg-sub">A · C</text>
+
+            <path id="gateOR" class="gate-shape" d="M 445 128 Q 465 165 445 202 Q 500 202 530 165 Q 500 128 445 128 Z" />
+            <text x="485" y="162" class="svg-txt">OR</text>
+            <text x="485" y="177" class="svg-sub">74LS32</text>
+
+            <circle id="ledRing" cx="645" cy="165" r="24" fill="none" stroke="#1e293b" stroke-width="2" />
+            <circle id="ledBulb" cx="645" cy="165" r="16" fill="#1e293b" stroke="#64748b" stroke-width="2.5" />
+            <text x="690" y="170" class="svg-txt" fill="#38bdf8">Y</text>
+          </svg>
+        </div>
+
+        <div id="viewBoard" class="hidden">
+          <div class="breadboard-box">
+            <div class="rail rail-vcc">
+              <span>+5V Power Rail (VCC)</span>
+              <span class="mono">Pin 14 → 74LS08 & 74LS32</span>
+            </div>
+
+            <div class="chips-row">
+              <div class="dip-chip">
+                <div class="dip-title mono">IC 1: 74LS08 (Quad 2-Input AND)</div>
+                <div class="dip-pins">
+                  • <b>بوابة 1 (AB):</b> Pin 1 (A), Pin 2 (B) ➔ الخرج Pin 3<br />
+                  • <b>بوابة 2 (BC):</b> Pin 4 (B), Pin 5 (C) ➔ الخرج Pin 6<br />
+                  • <b>بوابة 3 (AC):</b> Pin 9 (A), Pin 10 (C) ➔ الخرج Pin 8<br />
+                  • <b>التغذية:</b> Pin 14 (+5V) | Pin 7 (GND)
+                </div>
+              </div>
+
+              <div class="dip-chip">
+                <div class="dip-title mono">IC 2: 74LS32 (Quad 2-Input OR)</div>
+                <div class="dip-pins">
+                  • <b>بوابة 1:</b> Pin 1 (من Pin 3 بـ 74LS08) + Pin 2 (من Pin 6) ➔ Pin 3<br />
+                  • <b>بوابة 2:</b> Pin 4 (من Pin 3 بـ 74LS32) + Pin 5 (من Pin 8) ➔ Pin 6<br />
+                  • <b>الخرج Y:</b> Pin 6 ➔ مقاومة <span class="mono">220Ω</span> ➔ LED ➔ GND<br />
+                  • <b>التغذية:</b> Pin 14 (+5V) | Pin 7 (GND)
+                </div>
+              </div>
+            </div>
+
+            <div class="hw-note">
+              ⚠️ ملاحظة عملية على البوردة: تأكد من توصيل مقاومات Pull-down (حوالي 1kΩ) للأرضي على المداخل لمنع Floating inputs، وعدم ترك أي مدخل غير متصل.
+            </div>
+
+            <div class="rail rail-gnd">
+              <span>0V Ground Rail (GND)</span>
+              <span class="mono">Pin 7 + 1kΩ Pull-Down Resistors</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="glass-card">
+      <div class="card-header">
+        <h2>📊 جدول الحقيقة التفاعلي (Truth Table)</h2>
+        <span style="font-size: 0.85rem; color: var(--text-dim);">اضغط على أي صف لمحاكاة حالته مباشرة</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>الحالة #</th>
+              <th>الناخب A</th>
+              <th>الناخب B</th>
+              <th>الناخب C</th>
+              <th>مجموع الأصوات</th>
+              <th>الخرج (Y)</th>
+              <th>النتيجة النهائية</th>
+            </tr>
+          </thead>
+          <tbody id="truthRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = { A: 0, B: 0, C: 0 };
+    let soundOn = true;
+    let autoInterval = null;
+    let audioCtx = null;
+
+    function clickTone(freq, dur = 0.07) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function setLive(id, isLive) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('live', !!isLive);
+    }
+
+    function render(silent = false, fromRandom = false) {
+      const { A, B, C } = state;
+      const AB = A & B;
+      const BC = B & C;
+      const AC = A & C;
+      const Y = (AB | BC | AC) ? 1 : 0;
+      const sum = A + B + C;
+
+      if (!silent) clickTone(Y ? 740 : 440, 0.08);
+
+      ['A', 'B', 'C'].forEach(v => {
+        const val = state[v];
+        document.getElementById(`unit${v}`).classList.toggle('active', !!val);
+        document.getElementById(`sub${v}`).textContent = val ? 'الحالة: 1 (موافق)' : 'الحالة: 0 (غير موافق)';
+      });
+
+      document.getElementById('binDisplay').textContent = `ABC = ${A}${B}${C}`;
+
+      const tAB = document.getElementById('termAB');
+      const tBC = document.getElementById('termBC');
+      const tAC = document.getElementById('termAC');
+      tAB.textContent = `AB = ${AB}`; tAB.classList.toggle('on', !!AB);
+      tBC.textContent = `BC = ${BC}`; tBC.classList.toggle('on', !!BC);
+      tAC.textContent = `AC = ${AC}`; tAC.classList.toggle('on', !!AC);
+
+      const core = document.getElementById('decisionCore');
+      core.classList.toggle('majority', !!Y);
+      document.getElementById('decTitle').textContent = Y ? 'تمت الموافقة بالأغلبية (Y = 1)' : 'لا توجد أغلبية (Y = 0)';
+      document.getElementById('decStats').textContent = `الأصوات الموافقة: ${sum} من أصل 3`;
+
+      const banner = document.getElementById('randomBanner');
+      if (fromRandom) {
+        banner.textContent = `🎲 تصويت عشوائي: ABC = ${A}${B}${C} (${sum}/3 موافق)`;
+        banner.classList.add('show');
+      } else {
+        banner.classList.remove('show');
+      }
+
+      setLive('fA_bus', A); setLive('fA1', A); setLive('fA3', A);
+      setLive('fB_bus', B); setLive('fB1', B); setLive('fB2', B);
+      setLive('fC_bus', C); setLive('fC2', C); setLive('fC3', C);
+
+      setLive('gate1', AB); setLive('fAB', AB);
+      setLive('gate2', BC); setLive('fBC', BC);
+      setLive('gate3', AC); setLive('fAC', AC);
+
+      setLive('gateOR', Y); setLive('fY', Y);
+
+      const bulb = document.getElementById('ledBulb');
+      const ring = document.getElementById('ledRing');
+      bulb.setAttribute('fill', Y ? '#10b981' : '#1e293b');
+      bulb.setAttribute('stroke', Y ? '#6ee7b7' : '#64748b');
+      ring.setAttribute('stroke', Y ? 'rgba(16, 185, 129, 0.5)' : '#1e293b');
+
+      const rowIdx = (A << 2) | (B << 1) | C;
+      document.querySelectorAll('#truthRows tr').forEach((tr, i) => {
+        tr.classList.toggle('active-row', i === rowIdx);
+      });
+    }
+
+    function toggleVoter(key) {
+      stopAuto();
+      state[key] = state[key] ? 0 : 1;
+      render();
+    }
+
+    function randomVote() {
+      stopAuto();
+      const rand = Math.floor(Math.random() * 8);
+      state.A = (rand >> 2) & 1;
+      state.B = (rand >> 1) & 1;
+      state.C = rand & 1;
+      render(false, true);
+
+      const card = document.getElementById('controlCard');
+      card.classList.add('dice-flash');
+      setTimeout(() => card.classList.remove('dice-flash'), 450);
+    }
+
+    function buildTruthTable() {
+      const tbody = document.getElementById('truthRows');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const a = (i >> 2) & 1;
+        const b = (i >> 1) & 1;
+        const c = i & 1;
+        const sum = a + b + c;
+        const y = sum >= 2 ? 1 : 0;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="mono">${i}</td>
+          <td class="mono">${a}</td>
+          <td class="mono">${b}</td>
+          <td class="mono">${c}</td>
+          <td>${sum} / 3</td>
+          <td class="mono"><strong>${y}</strong></td>
+          <td><span class="tag ${y ? 'tag-yes' : 'tag-no'}">${y ? 'أغلبية (موافقة)' : 'لا توجد أغلبية'}</span></td>
+        `;
+        tr.onclick = () => {
+          stopAuto();
+          state.A = a; state.B = b; state.C = c;
+          render();
+        };
+        tbody.appendChild(tr);
+      }
+    }
+
+    function stopAuto() {
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        const btn = document.getElementById('btnAuto');
+        btn.textContent = '▶ اختبار تلقائي (8 حالات)';
+        btn.classList.remove('running');
+      }
+    }
+
+    function toggleAuto() {
+      if (autoInterval) { stopAuto(); return; }
+      let step = 0;
+      const btn = document.getElementById('btnAuto');
+      btn.textContent = '⏹ إيقاف الاختبار';
+      btn.classList.add('running');
+
+      const tick = () => {
+        state.A = (step >> 2) & 1;
+        state.B = (step >> 1) & 1;
+        state.C = step & 1;
+        render(true);
+        step = (step + 1) % 8;
+      };
+      tick();
+      autoInterval = setInterval(tick, 1100);
+    }
+
+    function resetAll() {
+      stopAuto();
+      state.A = 0; state.B = 0; state.C = 0;
+      render();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btnSound').textContent = soundOn ? '🔊 الصوت: يعمل' : '🔇 الصوت: صامت';
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-report');
+      const isLight = document.body.classList.contains('light-report');
+      document.getElementById('btnTheme').textContent = isLight ? '🌙 الوضع الليلي' : '🖨️ وضع التقرير (فاتح)';
+    }
+
+    function setView(mode) {
+      const isSchem = mode === 'schem';
+      document.getElementById('viewSchem').classList.toggle('hidden', !isSchem);
+      document.getElementById('viewBoard').classList.toggle('hidden', isSchem);
+      document.getElementById('tabSchem').classList.toggle('active', isSchem);
+      document.getElementById('tabBoard').classList.toggle('active', !isSchem);
+    }
+
+    buildTruthTable();
+    render(true);
+  </script>
+</body>
+</html>
